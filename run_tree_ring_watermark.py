@@ -13,11 +13,10 @@ import open_clip
 from optim_utils import *
 from io_utils import *
 
-
 def main(args):
     table = None
     if args.with_tracking:
-        wandb.init(project='diffusion_watermark', name=args.run_name, tags=['tree_ring_watermark'])
+        wandb.init(project='diffusion_watermark', group=args.run_group, name=args.run_name, tags=['tree_ring_watermark'])
         wandb.config.update(args)
         table = wandb.Table(columns=['gen_no_w', 'no_w_clip_score', 'gen_w', 'w_clip_score', 'prompt', 'no_w_metric', 'w_metric'])
     
@@ -29,7 +28,7 @@ def main(args):
         args.model_id,
         scheduler=scheduler,
         torch_dtype=torch.float16,
-        revision='fp16',
+        revision='main',
         )
     pipe = pipe.to(device)
 
@@ -37,7 +36,7 @@ def main(args):
     if args.reference_model is not None:
         ref_model, _, ref_clip_preprocess = open_clip.create_model_and_transforms(args.reference_model, pretrained=args.reference_model_pretrain, device=device)
         ref_tokenizer = open_clip.get_tokenizer(args.reference_model)
-
+    print(args)
     # dataset
     dataset, prompt_key = get_dataset(args)
 
@@ -173,6 +172,7 @@ def main(args):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='diffusion watermark')
+    parser.add_argument('--run_group', default='test')
     parser.add_argument('--run_name', default='test')
     parser.add_argument('--dataset', default='Gustavosta/Stable-Diffusion-Prompts')
     parser.add_argument('--start', default=0, type=int)
@@ -186,12 +186,16 @@ if __name__ == '__main__':
     parser.add_argument('--test_num_inference_steps', default=None, type=int)
     parser.add_argument('--reference_model', default=None)
     parser.add_argument('--reference_model_pretrain', default=None)
-    parser.add_argument('--max_num_log_image', default=100, type=int)
+    parser.add_argument('--max_num_log_image', default=0, type=int)
     parser.add_argument('--gen_seed', default=0, type=int)
 
     # watermark
     parser.add_argument('--w_seed', default=999999, type=int)
-    parser.add_argument('--w_channel', default=0, type=int)
+    parser.add_argument('--w_channel', nargs='*', type=int, default=[0],
+                    help="one or more channel indices, e.g. --w_channel 0 1 2")
+    parser.add_argument('--w_alpha', nargs='*', type=float, default=[1],
+                    help="per-channel alpha values in same order as --w_channel, e.g. --w_alpha 0.03 0.01 0.01 "
+                         "If omitted, a default_alpha will be used or broadcast.")
     parser.add_argument('--w_pattern', default='rand')
     parser.add_argument('--w_mask_shape', default='circle')
     parser.add_argument('--w_radius', default=10, type=int)
@@ -213,5 +217,8 @@ if __name__ == '__main__':
 
     if args.test_num_inference_steps is None:
         args.test_num_inference_steps = args.num_inference_steps
+    
+    if len(args.w_channel) != len(args.w_alpha):
+        raise ValueError('w_channel and w_alpha must have the same length')
     
     main(args)

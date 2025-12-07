@@ -3,6 +3,7 @@ from typing import Callable, List, Optional, Union, Tuple
 
 import torch
 from transformers import CLIPFeatureExtractor, CLIPTextModel, CLIPTokenizer
+from transformers import CLIPFeatureExtractor as CLIPImageProcessor
 
 from diffusers.models import AutoencoderKL, UNet2DConditionModel
 # from diffusers import StableDiffusionPipeline

@@ -105,6 +105,9 @@ def get_dataset(args):
             dataset = json.load(f)
             dataset = dataset['annotations']
             prompt_key = 'caption'
+    elif 'Gustavosta' in args.dataset:
+        dataset = load_dataset("parquet", data_files=args.dataset)['train']
+        prompt_key = 'Prompt'
     else:
         dataset = load_dataset(args.dataset)['test']
         prompt_key = 'Prompt'
