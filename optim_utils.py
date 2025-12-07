@@ -133,14 +133,14 @@ def get_watermarking_mask(init_latents_w, args, device):
         np_mask = circle_mask(init_latents_w.shape[-1], r=args.w_radius)
         torch_mask = torch.tensor(np_mask).to(device)
 
-        if args.w_channel == -1:
+        if args.w_channel == []:
             # all channels
             watermarking_mask[:, :] = torch_mask
         else:
             watermarking_mask[:, args.w_channel] = torch_mask
     elif args.w_mask_shape == 'square':
         anchor_p = init_latents_w.shape[-1] // 2
-        if args.w_channel == -1:
+        if args.w_channel == []:
             # all channels
             watermarking_mask[:, :, anchor_p-args.w_radius:anchor_p+args.w_radius, anchor_p-args.w_radius:anchor_p+args.w_radius] = True
         else:
@@ -199,7 +199,12 @@ def get_watermarking_pattern(pipe, args, device, shape=None):
 def inject_watermark(init_latents_w, watermarking_mask, gt_patch, args):
     init_latents_w_fft = torch.fft.fftshift(torch.fft.fft2(init_latents_w), dim=(-1, -2))
     if args.w_injection == 'complex':
-        init_latents_w_fft[watermarking_mask] = gt_patch[watermarking_mask].clone()
+        out_latents_w_fft = copy.deepcopy(init_latents_w_fft)
+        for channel, alpha in zip(args.w_channel, args.w_alpha):
+            if alpha == 0.0: continue
+            per_channel_mask = watermarking_mask[:, channel]
+            out_latents_w_fft[:, channel][per_channel_mask] = (1-alpha) * init_latents_w_fft[:, channel][per_channel_mask] + alpha * gt_patch[:, channel][per_channel_mask]
+        init_latents_w_fft = out_latents_w_fft
     elif args.w_injection == 'seed':
         init_latents_w[watermarking_mask] = gt_patch[watermarking_mask].clone()
         return init_latents_w
@@ -224,8 +229,16 @@ def eval_watermark(reversed_latents_no_w, reversed_latents_w, watermarking_mask,
         NotImplementedError(f'w_measurement: {args.w_measurement}')
 
     if 'l1' in args.w_measurement:
-        no_w_metric = torch.abs(reversed_latents_no_w_fft[watermarking_mask] - target_patch[watermarking_mask]).mean().item()
-        w_metric = torch.abs(reversed_latents_w_fft[watermarking_mask] - target_patch[watermarking_mask]).mean().item()
+        def l1_metric(latents):
+            metric = 0
+            for channel, alpha in zip(args.w_channel, args.w_alpha):
+                if alpha == 0.0: continue
+                per_channel_mask = watermarking_mask[:, channel]
+                per_channel_metric = torch.abs(latents[:, channel][per_channel_mask] - target_patch[:, channel][per_channel_mask]).mean().item()
+                metric += alpha * per_channel_metric
+            return metric
+        no_w_metric = l1_metric(reversed_latents_no_w)
+        w_metric = l1_metric(reversed_latents_w)
     else:
         NotImplementedError(f'w_measurement: {args.w_measurement}')
 
