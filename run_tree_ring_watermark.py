@@ -4,6 +4,7 @@ import copy
 from tqdm import tqdm
 from statistics import mean, stdev
 from sklearn import metrics
+from PIL import Image
 
 import torch
 
@@ -16,7 +17,7 @@ from io_utils import *
 def main(args):
     table = None
     if args.with_tracking:
-        wandb.init(project='diffusion_watermark', group=args.run_group, name=args.run_name, tags=['tree_ring_watermark'])
+        wandb.init(project='diffusion_watermark_2', group=args.run_group, name=args.run_name, tags=['tree_ring_watermark'])
         wandb.config.update(args)
         table = wandb.Table(columns=['gen_no_w', 'no_w_clip_score', 'gen_w', 'w_clip_score', 'prompt', 'no_w_metric', 'w_metric'])
     
@@ -140,12 +141,19 @@ def main(args):
         no_w_metrics.append(-no_w_metric)
         w_metrics.append(-w_metric)
 
+        # os.makedirs(f'./results/{args.run_group}/no_w', exist_ok=True)
+        # os.makedirs(f'./results/{args.run_group}/w', exist_ok=True)
+        # orig_image_no_w.save(f'./results/{args.run_group}/no_w/{i}.png')
+        # orig_image_w.save(f'./results/{args.run_group}/w/{i}.png')
+        
         if args.with_tracking:
             if (args.reference_model is not None) and (i < args.max_num_log_image):
                 # log images when we use reference_model
-                table.add_data(wandb.Image(orig_image_no_w), w_no_sim, wandb.Image(orig_image_w), w_sim, current_prompt, no_w_metric, w_metric)
+                # table.add_data(wandb.Image(orig_image_no_w), w_no_sim, wandb.Image(orig_image_w), w_sim, current_prompt, no_w_metric, w_metric)
+                pass
             else:
-                table.add_data(None, w_no_sim, None, w_sim, current_prompt, no_w_metric, w_metric)
+                # table.add_data(None, w_no_sim, None, w_sim, current_prompt, no_w_metric, w_metric)
+                pass
 
             clip_scores.append(w_no_sim)
             clip_scores_w.append(w_sim)

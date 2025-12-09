@@ -51,10 +51,10 @@ def image_distortion(img1, img2, seed, args):
         img2 = transforms.RandomRotation((args.r_degree, args.r_degree))(img2)
 
     if args.jpeg_ratio is not None:
-        img1.save(f"tmp_{args.jpeg_ratio}_{args.run_name}.jpg", quality=args.jpeg_ratio)
-        img1 = Image.open(f"tmp_{args.jpeg_ratio}_{args.run_name}.jpg")
-        img2.save(f"tmp_{args.jpeg_ratio}_{args.run_name}.jpg", quality=args.jpeg_ratio)
-        img2 = Image.open(f"tmp_{args.jpeg_ratio}_{args.run_name}.jpg")
+        img1.save(f"tmp_{args.jpeg_ratio}_{args.run_name}_no_w.jpg", quality=args.jpeg_ratio)
+        img1 = Image.open(f"tmp_{args.jpeg_ratio}_{args.run_name}_no_w.jpg")
+        img2.save(f"tmp_{args.jpeg_ratio}_{args.run_name}_w.jpg", quality=args.jpeg_ratio)
+        img2 = Image.open(f"tmp_{args.jpeg_ratio}_{args.run_name}_w.jpg")
 
     if args.crop_scale is not None and args.crop_ratio is not None:
         set_random_seed(seed)
@@ -237,8 +237,8 @@ def eval_watermark(reversed_latents_no_w, reversed_latents_w, watermarking_mask,
                 per_channel_metric = torch.abs(latents[:, channel][per_channel_mask] - target_patch[:, channel][per_channel_mask]).mean().item()
                 metric += alpha * per_channel_metric
             return metric
-        no_w_metric = l1_metric(reversed_latents_no_w)
-        w_metric = l1_metric(reversed_latents_w)
+        no_w_metric = l1_metric(reversed_latents_no_w_fft)
+        w_metric = l1_metric(reversed_latents_w_fft)
     else:
         NotImplementedError(f'w_measurement: {args.w_measurement}')
 

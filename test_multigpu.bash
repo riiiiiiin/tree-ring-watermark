@@ -17,13 +17,13 @@ set -euo pipefail
 MAIN_SCRIPT="run_tree_ring_watermark.py"
 GLOBAL_START=0
 GLOBAL_END=1024
-STAGGER_SECS=180
+STAGGER_SECS=150
 RUN_NAME=1
-RUN_GROUP=channels__0__alpha_1__rotate
+RUN_GROUP=channels__3__alpha_1__jitter
 PYTHON_BIN="python"
 GPUS=(0 1 2 3 4 5 6 7)
 NUM_PROCS=${#GPUS[@]}
-EXTRA_ARGS="--r_degree 75 --w_channel 0 --w_alpha 1 --w_pattern ring --with_tracking --reference_model ViT-g-14 --reference_model_pretrain laion2b_s12b_b42k --model_id=Manojb/stable-diffusion-2-1-base --dataset=datasets/Gustavosta/Stable-Diffusion-Prompts/eval.parquet"
+EXTRA_ARGS="--brightness_factor 6 --w_channel 3 --w_alpha 1 --w_pattern ring --with_tracking --reference_model ViT-g-14 --reference_model_pretrain laion2b_s12b_b42k --model_id=Manojb/stable-diffusion-2-1-base --dataset=datasets/Gustavosta/Stable-Diffusion-Prompts/eval.parquet"
 
 # ------------- parse args (simple) -------------
 while [[ $# -gt 0 ]]; do
